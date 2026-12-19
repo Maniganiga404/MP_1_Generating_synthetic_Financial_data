@@ -78,41 +78,45 @@
     },
 
     "A3": {
-        "income": {
-            "annual": {
-                "min": 240000,
-                "max": 720000
-            }
-        },
-        "expense_ratios": {
-            "housing": {
-                "min": 0.15,
-                "max": 0.25
-            },
-            "food": {
-                "min": 0.10,
-                "max": 0.20
-            },
-            "utilities": {
-                "min": 0.05,
-                "max": 0.10
-            },
-            "transport": {
-                "min": 0.05,
-                "max": 0.12
-            },
-            "debt": {
-                "min": 0.03,
-                "max": 0.12
-            },
-            "discretionary": {
-                "min": 0.05,
-                "max": 0.15
-            },
-            "investment": {
-                "min": 0.02,
-                "max": 0.10
-            }
+    "income": {
+        "annual": {
+            "min": 240000,
+            "max": 720000
         }
+    },
+    "expense_ratios": {
+        "housing": {
+            "min": 0.15,
+            "max": 0.25
+        },
+        "food": {
+            "min": 0.10,
+            "max": 0.20
+        },
+        "utilities": {
+            "min": 0.05,
+            "max": 0.10
+        },
+        "transport": {
+            "min": 0.05,
+            "max": 0.12
+        },
+        "debt": {
+            "min": 0.03,
+            "max": 0.12
+        },
+        "discretionary": {
+            "min": 0.05,
+            "max": 0.15
+        },
+        "investment": {
+            "min": 0.02,
+            "max": 0.10
+        }
+    },
+    "business_expense_ratio": {
+        "min": 0.15,
+        "max": 0.30
     }
+}
 }

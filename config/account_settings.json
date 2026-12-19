@@ -1,0 +1,13 @@
+{
+    "account_types": {
+        "NORMAL": {
+            "allow_overdraft": false,
+            "overdraft_limit": 0
+        },
+        "OVERDRAFT": {
+            "allow_overdraft": true,
+            "overdraft_limit": 5000
+        }
+    },
+    "default_account_type": "NORMAL"
+}

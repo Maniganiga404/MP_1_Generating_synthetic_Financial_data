@@ -1,4 +1,6 @@
 import random
+import json
+from pathlib import Path
 from datetime import datetime, timedelta
 
 from src.temporal.hawkes_generator import HawkesGenerator
@@ -7,14 +9,48 @@ from src.temporal.hawkes_generator import HawkesGenerator
 class TransactionGenerator:
 
     def __init__(
+        
         self,
         seed=42,
         opening_balance=5000,
-        use_hawkes=True
+        use_hawkes=True,
+        account_type=None,
+        account_settings_path="config/account_settings.json"
     ):
         self.random = random.Random(seed)
         self.opening_balance = opening_balance
         self.use_hawkes = use_hawkes
+
+        # Load account settings
+        settings_path = Path(account_settings_path)
+
+        with open(settings_path, "r", encoding="utf-8") as file:
+            self.account_settings = json.load(file)
+
+        # Select account type
+        if account_type is None:
+            account_type = self.account_settings[
+                "default_account_type"
+            ]
+
+        account_types = self.account_settings["account_types"]
+
+        if account_type not in account_types:
+            raise ValueError(
+                f"Unsupported account type: {account_type}"
+            )
+
+        self.account_type = account_type
+
+        selected_account = account_types[account_type]
+
+        self.allow_overdraft = selected_account[
+            "allow_overdraft"
+        ]
+
+        self.overdraft_limit = selected_account[
+            "overdraft_limit"
+        ]
 
     def generate_transactions(
         self,
@@ -36,6 +72,12 @@ class TransactionGenerator:
         discretionary = financial_profile["discretionary_spending"]
         investment = financial_profile["investment"]
 
+        #new added
+        business_expenses = financial_profile.get(
+            "business_expenses",
+            0.0
+        )
+
         # Generate transactions month by month
         for month_index in range(months):
 
@@ -51,6 +93,7 @@ class TransactionGenerator:
                 debt=debt,
                 discretionary=discretionary,
                 investment=investment,
+                business_expenses=business_expenses,
                 month_start=month_start
             )
 
@@ -83,11 +126,17 @@ class TransactionGenerator:
 
         return {
             "customer_id": customer["customer_id"],
+            "account_type": self.account_type,
+            "allow_overdraft": self.allow_overdraft,
+            "overdraft_limit": self.overdraft_limit,
+
             "opening_balance": round(
                 opening_balance,
                 2
             ),
+
             "transactions": all_transactions,
+
             "closing_balance": round(
                 closing_balance,
                 2
@@ -106,36 +155,106 @@ class TransactionGenerator:
         debt,
         discretionary,
         investment,
+        business_expenses,
         month_start
-    ):
+    ):  
         transactions = []
 
+        
         # =====================================================
-        # SALARY - REGULAR
+        # INCOME GENERATION
         # =====================================================
 
-        salary_day = self.random.randint(1, 5)
+        income_type = customer["primary_income_type"]
+        income_regularity = customer["income_regularity"]
+        income_frequency = customer["income_frequency"]
 
-        salary_date = (
-            month_start
-            + timedelta(days=salary_day - 1)
-            + timedelta(
-                hours=self.random.randint(8, 11),
-                minutes=self.random.randint(0, 59)
-            )
-        )
+        # -----------------------------------------------------
+        # REGULAR MONTHLY SALARY (A1 and A2)
+        # -----------------------------------------------------
 
-        transactions.append(
-            self._create_transaction(
-                customer=customer,
-                transaction_date=salary_date,
-                transaction_type="SALARY",
-                category="INCOME",
-                credit_debit="CREDIT",
-                amount=monthly_income,
-                description="Monthly salary"
+        if (
+            income_type == "SALARY"
+            and income_regularity == "REGULAR"
+            and income_frequency == "MONTHLY"
+        ):
+
+            salary_day = self.random.randint(1, 5)
+
+            salary_date = (
+                month_start
+                + timedelta(days=salary_day - 1)
+                + timedelta(
+                    hours=self.random.randint(8, 11),
+                    minutes=self.random.randint(0, 59)
+                )
             )
-        )
+
+            transactions.append(
+                self._create_transaction(
+                    customer=customer,
+                    transaction_date=salary_date,
+                    transaction_type="SALARY",
+                    category="INCOME",
+                    credit_debit="CREDIT",
+                    amount=monthly_income,
+                    description="Monthly salary"
+                )
+            )
+
+        # -----------------------------------------------------
+        # IRREGULAR BUSINESS RECEIPTS (A3)
+        # -----------------------------------------------------
+
+        elif (
+            income_type == "BUSINESS_RECEIPT"
+            and income_regularity == "VARIABLE"
+            and income_frequency == "IRREGULAR"
+        ):
+
+            receipt_count = self.random.randint(4, 8)
+
+            receipt_dates = sorted(
+                self.random.sample(
+                    range(1, 29),
+                    receipt_count
+                )
+            )
+
+            receipt_amounts = self._split_amount(
+                monthly_income,
+                receipt_count
+            )
+
+            for index in range(receipt_count):
+
+                receipt_date = (
+                    month_start
+                    + timedelta(days=receipt_dates[index] - 1)
+                    + timedelta(
+                        hours=self.random.randint(9, 20),
+                        minutes=self.random.randint(0, 59)
+                    )
+                )
+
+                transactions.append(
+                    self._create_transaction(
+                        customer=customer,
+                        transaction_date=receipt_date,
+                        transaction_type="BUSINESS_RECEIPT",
+                        category="BUSINESS_INCOME",
+                        credit_debit="CREDIT",
+                        amount=receipt_amounts[index],
+                        description="Business payment received"
+                    )
+                )
+
+        else:
+            raise ValueError(
+                f"Unsupported income configuration: "
+                f"{income_type}, {income_regularity}, "
+                f"{income_frequency}"
+            )
 
         # =====================================================
         # RENT - RECURRING
@@ -325,6 +444,60 @@ class TransactionGenerator:
                 )
             )
 
+        # -----------------------------------------------------
+        # BUSINESS EXPENSES (A3 - SELF-EMPLOYED)
+        # -----------------------------------------------------
+
+        if (
+            customer["archetype_id"] == "A3"
+            and business_expenses > 0
+        ):
+
+            business_expense_count = self.random.randint(
+                4,
+                8
+            )
+
+            business_expense_amounts = self._split_amount_exact(
+                business_expenses,
+                business_expense_count
+            )
+
+            business_expense_types = [
+                (
+                    "SUPPLIER_PAYMENT",
+                    "Payment to business supplier"
+                ),
+                (
+                    "INVENTORY_PURCHASE",
+                    "Purchase of business inventory"
+                ),
+                (
+                    "OPERATING_EXPENSE",
+                    "Business operating expense"
+                ),
+                (
+                    "EQUIPMENT_EXPENSE",
+                    "Business equipment expense"
+                )
+            ]
+
+            for amount in business_expense_amounts:
+
+                expense_type, description = self.random.choice(
+                    business_expense_types
+                )
+
+                variable_transactions.append(
+                    self._create_template(
+                        transaction_type=expense_type,
+                        category="BUSINESS_EXPENSE",
+                        credit_debit="DEBIT",
+                        amount=amount,
+                        description=description
+                    )
+                )
+
         # Shuffle variable transactions
         self.random.shuffle(
             variable_transactions
@@ -476,10 +649,150 @@ class TransactionGenerator:
             )
             for _ in range(count)
         ]
+    # =====================================================
+    # GENERATE PAYMENT MODE
+    # =====================================================
 
-    # =========================================================
+    def _get_payment_mode(self, transaction_type):
+
+        payment_modes = {
+
+            "SALARY": ["NEFT", "IMPS"],
+
+            "BUSINESS_RECEIPT": [
+                "UPI", "NEFT", "IMPS", "RTGS"
+            ],
+
+            "RENT": ["UPI", "NEFT", "NACH"],
+
+            "UTILITIES": ["UPI", "NACH", "CARD"],
+
+            "EMI": ["NACH", "UPI"],
+
+            "INVESTMENT": ["UPI", "NACH"],
+
+            "GROCERIES": ["UPI", "CARD", "CASH"],
+
+            "TRANSPORT": ["UPI", "CASH"],
+
+            "SHOPPING": ["UPI", "CARD"],
+
+            "SUPPLIER_PAYMENT": [
+                "UPI", "NEFT", "IMPS"
+            ],
+
+            "INVENTORY_PURCHASE": [
+                "UPI", "NEFT", "IMPS"
+            ],
+
+            "OPERATING_EXPENSE": [
+                "UPI", "CARD", "CASH"
+            ],
+
+            "EQUIPMENT_EXPENSE": [
+                "NEFT", "UPI", "IMPS"
+            ]
+        }
+
+        modes = payment_modes.get(
+            transaction_type,
+            ["UPI", "NEFT"]
+        )
+
+        return self.random.choice(modes)
+
+    
+    # =====================================================
+    # GENERATE MERCHANT / COUNTERPARTY
+    # =====================================================
+
+    def _get_counterparty(self, transaction_type):
+
+        counterparties = {
+
+            "SALARY": [
+                "ABC Technologies",
+                "Infosys",
+                "Tech Solutions Pvt Ltd"
+            ],
+
+            "BUSINESS_RECEIPT": [
+                "Customer A",
+                "Customer B",
+                "Business Client C"
+            ],
+
+            "RENT": [
+                "Residential Landlord",
+                "Property Owner"
+            ],
+
+            "UTILITIES": [
+                "Electricity Board",
+                "Water Supply Department",
+                "Internet Service Provider"
+            ],
+
+            "EMI": [
+                "Bank Loan Department",
+                "Finance Company"
+            ],
+
+            "INVESTMENT": [
+                "Mutual Fund",
+                "Investment Platform"
+            ],
+
+            "GROCERIES": [
+                "Reliance Fresh",
+                "DMart",
+                "Local Grocery Store"
+            ],
+
+            "TRANSPORT": [
+                "Uber",
+                "Ola",
+                "Local Transport"
+            ],
+
+            "SHOPPING": [
+                "Amazon",
+                "Flipkart",
+                "Retail Store"
+            ],
+
+            "SUPPLIER_PAYMENT": [
+                "Business Supplier A",
+                "Wholesale Supplier B"
+            ],
+
+            "INVENTORY_PURCHASE": [
+                "Inventory Supplier A",
+                "Wholesale Market"
+            ],
+
+            "OPERATING_EXPENSE": [
+                "Office Service Provider",
+                "Maintenance Provider"
+            ],
+
+            "EQUIPMENT_EXPENSE": [
+                "Equipment Supplier",
+                "Electronics Store"
+            ]
+        }
+
+        names = counterparties.get(
+            transaction_type,
+            ["Other Merchant"]
+        )
+
+        return self.random.choice(names)
+
+
+    # =====================================================
     # CREATE TRANSACTION
-    # =========================================================
+    # =====================================================
 
     def _create_transaction(
         self,
@@ -491,20 +804,32 @@ class TransactionGenerator:
         amount,
         description
     ):
+
+        payment_mode = self._get_payment_mode(
+            transaction_type
+        )
+
+        counterparty = self._get_counterparty(
+            transaction_type
+        )
+
         return {
-            "customer_id": customer[
-                "customer_id"
-            ],
+            "customer_id": customer["customer_id"],
+
             "timestamp": transaction_date.strftime(
                 "%Y-%m-%d %H:%M:%S"
             ),
+
             "transaction_type": transaction_type,
             "category": category,
             "credit_debit": credit_debit,
-            "amount": round(
-                amount,
-                2
-            ),
+
+            "amount": round(amount, 2),
+
+            "payment_mode": payment_mode,
+
+            "counterparty": counterparty,
+
             "description": description
         }
 
@@ -540,95 +865,247 @@ class TransactionGenerator:
 
         return amounts
 
-    # =========================================================
-    # RUNNING BALANCE
+     # =========================================================
+    # SPLIT AMOUNT WITHOUT ROUNDING DIFFERENCES
     # =========================================================
 
-    def _add_running_balance(
+    def _split_amount_exact(
         self,
-        transactions
+        total_amount,
+        number_of_transactions
     ):
+        if number_of_transactions <= 0:
+            return []
+
+        # Convert the total into paise
+        total_paise = int(
+            round(total_amount * 100)
+        )
+
+        # Generate random weights
+        weights = [
+            self.random.uniform(0.5, 1.5)
+            for _ in range(number_of_transactions)
+        ]
+
+        weight_sum = sum(weights)
+
+        # Calculate each transaction's exact share in paise
+        raw_shares = [
+            total_paise * weight / weight_sum
+            for weight in weights
+        ]
+
+        # Initially assign the whole-paise portions
+        amounts_paise = [
+            int(share)
+            for share in raw_shares
+        ]
+
+        # Calculate remaining paise
+        remaining_paise = (
+            total_paise - sum(amounts_paise)
+        )
+
+        # Distribute remaining paise according to largest fractions
+        fractions = [
+            share - int(share)
+            for share in raw_shares
+        ]
+
+        order = sorted(
+            range(number_of_transactions),
+            key=lambda i: fractions[i],
+            reverse=True
+        )
+
+        for index in order[:remaining_paise]:
+            amounts_paise[index] += 1
+
+        # Convert paise back to rupees
+        return [
+            amount / 100
+            for amount in amounts_paise
+        ]
+
+    def _add_running_balance(self, transactions):
+
         balance = self.opening_balance
 
         for transaction in transactions:
 
-            if (
-                transaction["credit_debit"]
-                == "CREDIT"
-            ):
-                balance += transaction[
-                    "amount"
-                ]
+            amount = transaction["amount"]
 
+            # Credits are always posted
+            if transaction["credit_debit"] == "CREDIT":
+
+                transaction["status"] = "POSTED"
+                balance += amount
+
+            # Check debit transactions
             else:
-                balance -= transaction[
-                    "amount"
-                ]
 
-            transaction["balance"] = round(
-                balance,
-                2
-            )
+                projected_balance = balance - amount
+
+                # NORMAL account
+                if not self.allow_overdraft:
+
+                    if projected_balance >= 0:
+                        transaction["status"] = "POSTED"
+                        balance = projected_balance
+
+                    else:
+                        transaction["status"] = "DECLINED"
+
+                # OVERDRAFT account
+                else:
+
+                    if projected_balance >= -self.overdraft_limit:
+                        transaction["status"] = "POSTED"
+                        balance = projected_balance
+
+                    else:
+                        transaction["status"] = "DECLINED"
+
+            # Store balance after every transaction
+            transaction["balance"] = round(balance, 2)
+
+ 
+
 
     # =========================================================
     # BALANCE VALIDATION
     # =========================================================
 
-    def validate_balance(
-        self,
-        account_data
-    ):
-        opening_balance = (
-            account_data[
-                "opening_balance"
-            ]
-        )
+    def validate_balance(self, account_data):
 
-        transactions = (
-            account_data[
-                "transactions"
-            ]
-        )
-
-        closing_balance = (
-            account_data[
-                "closing_balance"
-            ]
-        )
+        opening_balance = account_data["opening_balance"]
+        transactions = account_data["transactions"]
+        closing_balance = account_data["closing_balance"]
 
         total_credits = sum(
             transaction["amount"]
             for transaction in transactions
-            if transaction[
-                "credit_debit"
-            ] == "CREDIT"
+            if (
+                transaction["credit_debit"] == "CREDIT"
+                and transaction["status"] == "POSTED"
+            )
         )
 
         total_debits = sum(
             transaction["amount"]
             for transaction in transactions
-            if transaction[
-                "credit_debit"
-            ] == "DEBIT"
+            if (
+                transaction["credit_debit"] == "DEBIT"
+                and transaction["status"] == "POSTED"
+            )
         )
 
         calculated_closing_balance = (
-            opening_balance
-            + total_credits
-            - total_debits
+            opening_balance + total_credits - total_debits
         )
 
         calculated_closing_balance = round(
-            calculated_closing_balance,
-            2
+            calculated_closing_balance, 2
         )
 
-        return (
-            calculated_closing_balance
-            == closing_balance
-        )
+        return calculated_closing_balance == closing_balance
+
 
     # =========================================================
+    # ACCOUNT POLICY VALIDATION
+    # =========================================================
+
+    def validate_account_policy(self, account_data):
+
+        transactions = account_data["transactions"]
+
+        negative_transactions = [
+            transaction
+            for transaction in transactions
+            if transaction["balance"] < 0
+        ]
+
+        overdraft_exceeded_transactions = [
+            transaction
+            for transaction in transactions
+            if transaction["balance"] < -self.overdraft_limit
+        ]
+
+        if self.allow_overdraft:
+            is_valid = (
+                len(overdraft_exceeded_transactions) == 0
+            )
+        else:
+            is_valid = (
+                len(negative_transactions) == 0
+            )
+
+        return {
+            "is_valid": is_valid,
+            "account_type": self.account_type,
+            "negative_transaction_count": len(negative_transactions),
+            "overdraft_exceeded_count": len(overdraft_exceeded_transactions)
+        }
+
+
+    # =========================================================
+    # ADD MONTHS
+    # =========================================================
+
+    def _add_months(self, date, months):
+
+        month = (
+            date.month - 1 + months
+        )
+
+        year = (
+            date.year + month // 12
+        )
+
+        month = (
+            month % 12 + 1
+        )
+
+        return date.replace(
+            year=year,
+            month=month
+        )
+
+
+    # =========================================================
+    # ACCOUNT POLICY VALIDATION
+    # =========================================================
+
+    def validate_account_policy(self, account_data):
+
+        transactions = account_data["transactions"]
+
+        negative_transactions = [
+            transaction
+            for transaction in transactions
+            if transaction["balance"] < 0
+        ]
+
+        overdraft_exceeded_transactions = [
+            transaction
+            for transaction in transactions
+            if transaction["balance"] < -self.overdraft_limit
+        ]
+
+        if self.allow_overdraft:
+            is_valid = len(overdraft_exceeded_transactions) == 0
+        else:
+            is_valid = len(negative_transactions) == 0
+
+        return {
+            "is_valid": is_valid,
+            "account_type": self.account_type,
+            "negative_transaction_count": len(negative_transactions),
+            "overdraft_exceeded_count": len(overdraft_exceeded_transactions)
+        }
+
+        # =========================================================
     # ADD MONTHS
     # =========================================================
 
