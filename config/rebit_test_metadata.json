@@ -1,0 +1,13 @@
+
+{
+    "synthetic_test_data": true,
+    "currency": "INR",
+    "account_subtype": "SAVINGS",
+    "account_status": "ACTIVE",
+    "balance_timestamp": "2026-06-30T23:59:59+05:30",
+    "opening_date": "2025-01-01",
+    "branch": "SYNTHETIC TEST BRANCH",
+    "holder_type": "SINGLE",
+    "ckyc_registered": "NO_DATA_AVAILABLE"
+}
+

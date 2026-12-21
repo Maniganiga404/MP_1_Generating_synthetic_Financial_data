@@ -9,7 +9,7 @@ from src.temporal.hawkes_generator import HawkesGenerator
 class TransactionGenerator:
 
     def __init__(
-        
+
         self,
         seed=42,
         opening_balance=5000,
@@ -157,10 +157,10 @@ class TransactionGenerator:
         investment,
         business_expenses,
         month_start
-    ):  
+    ):
         transactions = []
 
-        
+
         # =====================================================
         # INCOME GENERATION
         # =====================================================
@@ -701,7 +701,7 @@ class TransactionGenerator:
 
         return self.random.choice(modes)
 
-    
+
     # =====================================================
     # GENERATE MERCHANT / COUNTERPARTY
     # =====================================================
@@ -789,6 +789,97 @@ class TransactionGenerator:
 
         return self.random.choice(names)
 
+    # =====================================================
+    # GENERATE TRANSACTION NARRATION
+    # =====================================================
+
+    def _get_narration(
+        self,
+        transaction_type,
+        counterparty
+    ):
+
+        narrations = {
+            "SALARY": [
+                "Monthly salary credited",
+                "Salary payment received",
+                "Monthly payroll credit"
+            ],
+
+            "BUSINESS_RECEIPT": [
+                f"Business payment received from {counterparty}",
+                f"Customer payment from {counterparty}",
+                f"Business income credited by {counterparty}"
+            ],
+
+            "RENT": [
+                "Monthly house rent payment",
+                "Residential rent paid",
+                "House rental payment"
+            ],
+
+            "UTILITIES": [
+                "Utility bill payment",
+                "Monthly utility charges",
+                "Electricity or water bill payment"
+            ],
+
+            "EMI": [
+                "Monthly loan installment",
+                "Loan EMI payment",
+                "Scheduled installment payment"
+            ],
+
+            "INVESTMENT": [
+                "Monthly investment contribution",
+                "Investment payment",
+                "Savings investment transfer"
+            ],
+
+            "GROCERIES": [
+                f"Grocery purchase at {counterparty}",
+                f"Household grocery payment at {counterparty}"
+            ],
+
+            "TRANSPORT": [
+                f"Transport payment to {counterparty}",
+                f"Travel expense via {counterparty}"
+            ],
+
+            "SHOPPING": [
+                f"Shopping payment at {counterparty}",
+                f"Retail purchase at {counterparty}"
+            ],
+
+            "SUPPLIER_PAYMENT": [
+                f"Supplier payment to {counterparty}",
+                f"Business supplier settlement to {counterparty}"
+            ],
+
+            "INVENTORY_PURCHASE": [
+                f"Inventory purchase from {counterparty}",
+                f"Stock purchase payment to {counterparty}"
+            ],
+
+            "OPERATING_EXPENSE": [
+                f"Business operating expense paid to {counterparty}",
+                f"Operational payment to {counterparty}"
+            ],
+
+            "EQUIPMENT_EXPENSE": [
+                f"Equipment purchase from {counterparty}",
+                f"Business equipment payment to {counterparty}"
+            ]
+        }
+
+        options = narrations.get(
+            transaction_type,
+            ["General financial transaction"]
+        )
+
+        return self.random.choice(options)
+
+
 
     # =====================================================
     # CREATE TRANSACTION
@@ -813,6 +904,11 @@ class TransactionGenerator:
             transaction_type
         )
 
+        narration = self._get_narration(
+            transaction_type,
+            counterparty
+        )
+
         return {
             "customer_id": customer["customer_id"],
 
@@ -830,7 +926,9 @@ class TransactionGenerator:
 
             "counterparty": counterparty,
 
-            "description": description
+            "description": description,
+
+            "narration": narration
         }
 
     # =========================================================
@@ -970,7 +1068,7 @@ class TransactionGenerator:
             # Store balance after every transaction
             transaction["balance"] = round(balance, 2)
 
- 
+
 
 
     # =========================================================
@@ -1047,6 +1145,161 @@ class TransactionGenerator:
             "negative_transaction_count": len(negative_transactions),
             "overdraft_exceeded_count": len(overdraft_exceeded_transactions)
         }
+
+
+    # =========================================================
+    # DATA QUALITY VALIDATION
+    # =========================================================
+
+    # 1. INVALID AMOUNT VALIDATION
+
+    def validate_transaction_amounts(self, account_data):
+
+        transactions = account_data["transactions"]
+
+        invalid_transactions = [
+            transaction
+            for transaction in transactions
+            if transaction["amount"] <= 0
+        ]
+
+        return {
+            "is_valid": len(invalid_transactions) == 0,
+            "invalid_count": len(invalid_transactions)
+        }
+
+
+    # 2. DUPLICATE TRANSACTION VALIDATION
+
+    def validate_duplicate_transactions(self, account_data):
+
+        transactions = account_data["transactions"]
+
+        transaction_ids = [
+            (
+                transaction["customer_id"],
+                transaction["timestamp"],
+                transaction["transaction_type"],
+                transaction["credit_debit"],
+                transaction["amount"],
+                transaction["counterparty"]
+            )
+            for transaction in transactions
+        ]
+
+        duplicate_count = (
+            len(transaction_ids) - len(set(transaction_ids))
+        )
+
+        return {
+            "is_valid": duplicate_count == 0,
+            "duplicate_count": duplicate_count
+        }
+
+
+
+    # =========================================================
+    # TIMESTAMP VALIDATION
+    # =========================================================
+
+    def validate_timestamps(
+        self,
+        account_data,
+        start_date="2026-01-01",
+        months=6
+    ):
+
+        from datetime import datetime
+        from calendar import monthrange
+
+        transactions = account_data["transactions"]
+
+        start = datetime.strptime(
+            start_date,
+            "%Y-%m-%d"
+        )
+
+        end_month = start.month + months - 1
+
+        end_year = start.year + (end_month - 1) // 12
+
+        end_month = (end_month - 1) % 12 + 1
+
+        last_day = monthrange(
+            end_year,
+            end_month
+        )[1]
+
+        end = datetime(
+            end_year,
+            end_month,
+            last_day,
+            23, 59, 59
+        )
+
+        invalid_count = 0
+
+        for transaction in transactions:
+
+            try:
+                timestamp = datetime.strptime(
+                    transaction["timestamp"],
+                    "%Y-%m-%d %H:%M:%S"
+                )
+
+                if timestamp < start or timestamp > end:
+                    invalid_count += 1
+
+            except (ValueError, TypeError, KeyError):
+                invalid_count += 1
+
+        return {
+            "is_valid": invalid_count == 0,
+            "invalid_timestamp_count": invalid_count
+        }
+
+
+
+    # 4. REQUIRED FIELD VALIDATION
+
+    def validate_transaction_fields(self, account_data):
+
+        required_fields = [
+            "customer_id",
+            "timestamp",
+            "transaction_type",
+            "category",
+            "credit_debit",
+            "amount",
+            "payment_mode",
+            "counterparty",
+            "description",
+            "narration",
+            "status",
+            "balance"
+        ]
+
+        transactions = account_data["transactions"]
+
+        invalid_count = 0
+
+        for transaction in transactions:
+
+            for field in required_fields:
+
+                if (
+                    field not in transaction
+                    or transaction[field] is None
+                    or transaction[field] == ""
+                ):
+                    invalid_count += 1
+                    break
+
+        return {
+            "is_valid": invalid_count == 0,
+            "invalid_transaction_count": invalid_count
+        }
+
 
 
     # =========================================================

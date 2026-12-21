@@ -136,6 +136,7 @@ def calculate_metrics(datasets):
 # Plot helper
 # --------------------------------------------------
 
+
 def plot_comparison(
     poisson_values,
     hawkes_values,
@@ -144,20 +145,35 @@ def plot_comparison(
     output_filename
 ):
 
+    # Use common bin boundaries for both processes
+    all_values = poisson_values + hawkes_values
+
+    bin_edges = 15
+
     plt.figure(figsize=(8, 5))
 
     plt.hist(
         poisson_values,
-        bins=15,
+        bins=bin_edges,
+        range=(
+            min(all_values),
+            max(all_values)
+        ),
         alpha=0.6,
-        label="Poisson"
+        label="Poisson",
+        edgecolor="black"
     )
 
     plt.hist(
         hawkes_values,
-        bins=15,
+        bins=bin_edges,
+        range=(
+            min(all_values),
+            max(all_values)
+        ),
         alpha=0.6,
-        label="Hawkes"
+        label="Hawkes",
+        edgecolor="black"
     )
 
     plt.title(title)
@@ -167,9 +183,15 @@ def plot_comparison(
     plt.legend()
     plt.grid(alpha=0.3)
 
-    output_path = Path(
-        "data/generated"
-    ) / output_filename
+    output_dir = Path("docs/temporal_analysis")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    output_path = output_dir / output_filename
+
+    output_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     plt.savefig(
         output_path,
@@ -177,12 +199,10 @@ def plot_comparison(
         bbox_inches="tight"
     )
 
-    plt.show()
+    plt.close()
 
-    print(
-        "Saved:",
-        output_path
-    )
+    print("Saved:", output_path)
+
 
 
 # --------------------------------------------------

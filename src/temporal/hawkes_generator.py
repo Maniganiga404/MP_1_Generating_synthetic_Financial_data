@@ -63,6 +63,16 @@ class HawkesGenerator:
         Ogata's thinning algorithm.
         """
 
+        if duration_days <= 0:
+            raise ValueError(
+                "duration_days must be greater than 0."
+        )
+
+        if max_events <= 0:
+            raise ValueError(
+                "max_events must be greater than 0."
+        )
+
         events = []
 
         current_time = 0.0
