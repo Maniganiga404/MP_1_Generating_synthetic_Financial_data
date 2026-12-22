@@ -2,12 +2,12 @@ SYNTHETIC FINANCIAL DATA - STATISTICS
 ==================================================
 
 Total Customers: 30
-Average Monthly Income (INR): 34,555.28
-Average Essential Expenses (INR): 18,668.57
-Average Savings (INR): 4,080.36
-Average Investment (INR): 2,836.98
-Total Posted Credits (INR): 6,219,950.01
-Total Posted Debits (INR): 5,390,179.71
-Total Posted Transactions: 6872
-Total Declined Transactions: 41
-Average Posted Transaction Amount (INR): 1,689.48
+Average Monthly Income (INR): 45,786.48
+Average Essential Expenses (INR): 22,676.57
+Average Savings (INR): 7,296.07
+Average Investment (INR): 3,892.37
+Total Posted Credits (INR): 8,241,566.95
+Total Posted Debits (INR): 6,843,585.48
+Total Posted Transactions: 7266
+Total Declined Transactions: 39
+Average Posted Transaction Amount (INR): 2,076.13

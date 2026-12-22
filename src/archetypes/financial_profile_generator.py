@@ -108,14 +108,15 @@ class FinancialProfileGenerator:
         )
 
         # -------------------------------------------------
-        # 6. Calculate business expenses for A3
+        # 6. Calculate business expenses for self-employed
+        #    archetypes (A3 and A5)
         # -------------------------------------------------
 
         business_expense_ratio = 0.0
         business_expenses = 0.0
         net_business_income = None
 
-        if archetype_id == "A3":
+        if "business_expense_ratio" in archetype_parameters:
 
             business_ratio_config = archetype_parameters[
                 "business_expense_ratio"
@@ -126,12 +127,10 @@ class FinancialProfileGenerator:
                 business_ratio_config["max"]
             )
 
-            # Calculate the planned business expense budget
             planned_business_expenses = (
                 monthly_income * business_expense_ratio
             )
 
-            # Keep enough income for personal essentials and debt.
             maximum_business_expenses = max(
                 0,
                 monthly_income - essential_expenses - debt
@@ -142,9 +141,43 @@ class FinancialProfileGenerator:
                 maximum_business_expenses
             )
 
-            # Net business income after operating expenses
             net_business_income = (
                 monthly_income - business_expenses
+            )
+
+        # -------------------------------------------------
+        # 6B. Calculate work-related expenses for A6
+        # -------------------------------------------------
+
+        work_expense_ratio = 0.0
+        work_related_expenses = 0.0
+
+        if "work_expense_ratio" in archetype_parameters:
+
+            work_ratio_config = archetype_parameters[
+                "work_expense_ratio"
+            ]
+
+            work_expense_ratio = self.random.uniform(
+                work_ratio_config["min"],
+                work_ratio_config["max"]
+            )
+
+            planned_work_expenses = (
+                monthly_income * work_expense_ratio
+            )
+
+            maximum_work_expenses = max(
+                0,
+                monthly_income
+                - essential_expenses
+                - debt
+                - business_expenses
+            )
+
+            work_related_expenses = min(
+                planned_work_expenses,
+                maximum_work_expenses
             )
 
         # -------------------------------------------------
@@ -155,8 +188,38 @@ class FinancialProfileGenerator:
             0,
             monthly_income
             - business_expenses
+            - work_related_expenses
             - essential_expenses
             - debt
+        )
+
+        # Reserve savings before flexible spending
+
+        if "savings_ratio" in archetype_parameters:
+
+            savings_config = archetype_parameters["savings_ratio"]
+
+            savings_ratio = self.random.uniform(
+                savings_config["min"],
+                savings_config["max"]
+            )
+
+            planned_savings = monthly_income * savings_ratio
+
+            savings_reserve = min(
+                planned_savings,
+                available_budget
+            )
+
+        else:
+
+            savings_reserve = 0
+
+        # Calculate budget available for flexible spending
+
+        flexible_budget = max(
+            0,
+            available_budget - savings_reserve
         )
 
         planned_flexible_spending = (
@@ -164,27 +227,23 @@ class FinancialProfileGenerator:
         )
 
         # Reduce flexible allocations proportionally
-        # if they exceed the available budget.
 
-        if planned_flexible_spending > available_budget:
+        if planned_flexible_spending > flexible_budget:
 
             if planned_flexible_spending > 0:
 
                 scale = (
-                    available_budget
+                    flexible_budget
                     / planned_flexible_spending
                 )
 
                 discretionary *= scale
                 investment *= scale
 
-        # Calculate remaining savings
+        # Calculate final savings
 
         savings = (
-            monthly_income
-            - business_expenses
-            - essential_expenses
-            - debt
+            available_budget
             - discretionary
             - investment
         )
@@ -217,6 +276,14 @@ class FinancialProfileGenerator:
 
             "business_expenses": round(
                 business_expenses, 2
+            ),
+
+                "work_expense_ratio": round(
+                work_expense_ratio, 4
+            ),
+
+            "work_related_expenses": round(
+                work_related_expenses, 2
             ),
 
             "net_business_income": (

@@ -117,6 +117,75 @@
     "business_expense_ratio": {
         "min": 0.15,
         "max": 0.30
+    },
+
+    "savings_ratio": {
+    "min": 0.05,
+    "max": 0.12
+}
+}
+
+
+    ,
+    "A4": {
+        "income": {
+            "annual": {
+                "min": 720000,
+                "max": 1800000
+            }
+        },
+        "expense_ratios": {
+            "housing": {"min": 0.15, "max": 0.25},
+            "food": {"min": 0.08, "max": 0.15},
+            "utilities": {"min": 0.04, "max": 0.08},
+            "transport": {"min": 0.04, "max": 0.10},
+            "debt": {"min": 0.05, "max": 0.15},
+            "discretionary": {"min": 0.10, "max": 0.20},
+            "investment": {"min": 0.10, "max": 0.20}
+        }
+    },
+
+    "A5": {
+        "income": {
+            "annual": {
+                "min": 180000,
+                "max": 360000
+            }
+        },
+        "expense_ratios": {
+            "housing": {"min": 0.15, "max": 0.25},
+            "food": {"min": 0.15, "max": 0.25},
+            "utilities": {"min": 0.05, "max": 0.10},
+            "transport": {"min": 0.05, "max": 0.12},
+            "debt": {"min": 0.00, "max": 0.10},
+            "discretionary": {"min": 0.03, "max": 0.08},
+            "investment": {"min": 0.00, "max": 0.05}
+        },
+        "business_expense_ratio": {
+            "min": 0.10,
+            "max": 0.25
+        }
+    },
+
+    "A6": {
+    "income": {
+        "annual": {
+            "min": 240000,
+            "max": 900000
+        }
+    },
+    "expense_ratios": {
+        "housing": {"min": 0.15, "max": 0.25},
+        "food": {"min": 0.10, "max": 0.20},
+        "utilities": {"min": 0.04, "max": 0.08},
+        "transport": {"min": 0.08, "max": 0.15},
+        "debt": {"min": 0.03, "max": 0.12},
+        "discretionary": {"min": 0.05, "max": 0.12},
+        "investment": {"min": 0.02, "max": 0.10}
+    },
+    "work_expense_ratio": {
+        "min": 0.08,
+        "max": 0.18
     }
 }
 }

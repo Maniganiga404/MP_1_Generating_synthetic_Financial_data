@@ -165,5 +165,141 @@
         "seasonality": "TO_BE_CALIBRATED"
       }
     }
+
+
+    ,
+    {
+      "archetype_id": "A4",
+      "name": "High-Income Salaried",
+      "income_segment": "HIGH",
+      "employment_type": "SALARIED",
+      "description": "Represents a high-income salaried account holder with regular monthly salary credits and a broader mix of essential, discretionary and investment expenditure.",
+      "demographic_profile": {
+        "age_range": null,
+        "location_type": ["URBAN", "SEMI_URBAN"]
+      },
+      "income_profile": {
+        "primary_income_type": "SALARY",
+        "regularity": "REGULAR",
+        "frequency": "MONTHLY",
+        "amount_distribution": null
+      },
+      "expense_profile": {
+        "housing": "REGULAR",
+        "food": "REGULAR",
+        "utilities": "REGULAR",
+        "transport": "REGULAR",
+        "debt": "POSSIBLE",
+        "discretionary": "HIGH",
+        "investment": "HIGH"
+      },
+      "transaction_profile": {
+        "SALARY": "MONTHLY",
+        "RENT": "MONTHLY_OR_REGULAR",
+        "GROCERIES": "FREQUENT",
+        "UTILITIES": "MONTHLY_OR_REGULAR",
+        "TRANSPORT": "FREQUENT",
+        "EMI": "OPTIONAL_MONTHLY",
+        "SHOPPING": "FREQUENT",
+        "RESTAURANT": "FREQUENT",
+        "INVESTMENT": "REGULAR"
+      },
+      "temporal_profile": {
+        "baseline_activity": "HIGH",
+        "income_regularity": "HIGH",
+        "expected_clustering": "MEDIUM_TO_HIGH",
+        "seasonality": "TO_BE_CALIBRATED"
+      }
+    },
+    {
+      "archetype_id": "A5",
+      "name": "Low-Income Self-Employed",
+      "income_segment": "LOW",
+      "employment_type": "SELF_EMPLOYED",
+      "description": "Represents a low-income self-employed account holder with variable business receipts, modest business expenses and primarily essential personal expenditure.",
+      "demographic_profile": {
+        "age_range": null,
+        "location_type": ["URBAN", "SEMI_URBAN", "RURAL"]
+      },
+      "income_profile": {
+        "primary_income_type": "BUSINESS_RECEIPT",
+        "secondary_income_types": ["OTHER_INCOME", "REFUND"],
+        "regularity": "VARIABLE",
+        "frequency": "IRREGULAR",
+        "amount_distribution": null
+      },
+      "expense_profile": {
+        "housing": "ESSENTIAL",
+        "food": "ESSENTIAL",
+        "utilities": "ESSENTIAL",
+        "transport": "VARIABLE",
+        "business_expenses": "VARIABLE",
+        "debt": "POSSIBLE",
+        "discretionary": "LOW",
+        "investment": "LOW"
+      },
+      "transaction_profile": {
+        "BUSINESS_RECEIPT": "IRREGULAR",
+        "BUSINESS_EXPENSE": "VARIABLE",
+        "GROCERIES": "FREQUENT",
+        "UTILITIES": "REGULAR",
+        "TRANSPORT": "VARIABLE",
+        "RENT": "MONTHLY_OR_REGULAR",
+        "EMI": "OPTIONAL_MONTHLY",
+        "SHOPPING": "OCCASIONAL",
+        "CASH_WITHDRAWAL": "VARIABLE"
+      },
+      "temporal_profile": {
+        "baseline_activity": "LOW_TO_MEDIUM",
+        "income_regularity": "LOW",
+        "expected_clustering": "MEDIUM",
+        "seasonality": "TO_BE_CALIBRATED"
+      }
+    },
+    {
+      "archetype_id": "A6",
+      "name": "Gig / Freelance Worker",
+      "income_segment": "MIDDLE",
+      "employment_type": "GIG_WORKER",
+      "description": "Represents a gig worker or freelancer receiving variable payments from multiple clients or platforms, with irregular income and frequent day-to-day transactions.",
+      "demographic_profile": {
+        "age_range": null,
+        "location_type": ["URBAN", "SEMI_URBAN"]
+      },
+      "income_profile": {
+        "primary_income_type": "GIG_INCOME",
+        "secondary_income_types": ["OTHER_INCOME", "REFUND"],
+        "regularity": "VARIABLE",
+        "frequency": "IRREGULAR",
+        "amount_distribution": null
+      },
+      "expense_profile": {
+        "housing": "REGULAR",
+        "food": "REGULAR",
+        "utilities": "REGULAR",
+        "transport": "VARIABLE",
+        "work_related_expenses": "VARIABLE",
+        "debt": "POSSIBLE",
+        "discretionary": "MEDIUM",
+        "investment": "POSSIBLE"
+      },
+      "transaction_profile": {
+        "GIG_INCOME": "FREQUENT_OR_IRREGULAR",
+        "OTHER_INCOME": "OCCASIONAL",
+        "GROCERIES": "FREQUENT",
+        "UTILITIES": "REGULAR",
+        "TRANSPORT": "FREQUENT",
+        "RENT": "MONTHLY_OR_REGULAR",
+        "EMI": "OPTIONAL_MONTHLY",
+        "SHOPPING": "OCCASIONAL",
+        "CASH_WITHDRAWAL": "VARIABLE"
+      },
+      "temporal_profile": {
+        "baseline_activity": "MEDIUM_TO_HIGH",
+        "income_regularity": "LOW",
+        "expected_clustering": "HIGH",
+        "seasonality": "TO_BE_CALIBRATED"
+      }
+    }
   ]
 }

@@ -42,9 +42,12 @@ customer_generator = CustomerGenerator(
 customers = []
 
 archetype_counts = {
-    "A1": 10,
-    "A2": 10,
-    "A3": 10
+    "A1": 5,
+    "A2": 5,
+    "A3": 5,
+    "A4": 5,
+    "A5": 5,
+    "A6": 5
 }
 
 for archetype_id, count in archetype_counts.items():

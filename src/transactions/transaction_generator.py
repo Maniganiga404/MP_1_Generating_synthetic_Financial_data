@@ -78,6 +78,11 @@ class TransactionGenerator:
             0.0
         )
 
+        work_related_expenses = financial_profile.get(
+            "work_related_expenses",
+            0.0
+        )
+
         # Generate transactions month by month
         for month_index in range(months):
 
@@ -94,6 +99,7 @@ class TransactionGenerator:
                 discretionary=discretionary,
                 investment=investment,
                 business_expenses=business_expenses,
+                work_related_expenses=work_related_expenses,
                 month_start=month_start
             )
 
@@ -156,6 +162,7 @@ class TransactionGenerator:
         discretionary,
         investment,
         business_expenses,
+        work_related_expenses,
         month_start
     ):
         transactions = []
@@ -246,6 +253,53 @@ class TransactionGenerator:
                         credit_debit="CREDIT",
                         amount=receipt_amounts[index],
                         description="Business payment received"
+                    )
+                )
+
+        # -----------------------------------------------------
+        # IRREGULAR GIG / FREELANCE INCOME (A6)
+        # -----------------------------------------------------
+
+        elif (
+            income_type == "GIG_INCOME"
+            and income_regularity == "VARIABLE"
+            and income_frequency == "IRREGULAR"
+        ):
+
+            gig_count = self.random.randint(8, 15)
+
+            gig_dates = sorted(
+                self.random.sample(
+                    range(1, 29),
+                    gig_count
+                )
+            )
+
+            gig_amounts = self._split_amount_exact(
+                monthly_income,
+                gig_count
+            )
+
+            for index in range(gig_count):
+
+                gig_date = (
+                    month_start
+                    + timedelta(days=gig_dates[index] - 1)
+                    + timedelta(
+                        hours=self.random.randint(9, 21),
+                        minutes=self.random.randint(0, 59)
+                    )
+                )
+
+                transactions.append(
+                    self._create_transaction(
+                        customer=customer,
+                        transaction_date=gig_date,
+                        transaction_type="GIG_INCOME",
+                        category="GIG_INCOME",
+                        credit_debit="CREDIT",
+                        amount=gig_amounts[index],
+                        description="Gig or freelance payment received"
                     )
                 )
 
@@ -448,10 +502,7 @@ class TransactionGenerator:
         # BUSINESS EXPENSES (A3 - SELF-EMPLOYED)
         # -----------------------------------------------------
 
-        if (
-            customer["archetype_id"] == "A3"
-            and business_expenses > 0
-        ):
+        if business_expenses > 0:
 
             business_expense_count = self.random.randint(
                 4,
@@ -492,6 +543,63 @@ class TransactionGenerator:
                     self._create_template(
                         transaction_type=expense_type,
                         category="BUSINESS_EXPENSE",
+                        credit_debit="DEBIT",
+                        amount=amount,
+                        description=description
+                    )
+                )
+
+        # -----------------------------------------------------
+        # WORK-RELATED EXPENSES (A6 - GIG / FREELANCE)
+        # -----------------------------------------------------
+
+        if work_related_expenses > 0:
+
+            work_expense_count = self.random.randint(4, 8)
+
+            work_expense_amounts = self._split_amount_exact(
+                work_related_expenses,
+                work_expense_count
+            )
+
+            work_expense_types = [
+                (
+                    "FUEL_EXPENSE",
+                    "WORK_EXPENSE",
+                    "Fuel expense for gig work"
+                ),
+                (
+                    "MOBILE_INTERNET",
+                    "WORK_EXPENSE",
+                    "Mobile and internet expense"
+                ),
+                (
+                    "VEHICLE_MAINTENANCE",
+                    "WORK_EXPENSE",
+                    "Vehicle maintenance for work"
+                ),
+                (
+                    "PLATFORM_FEE",
+                    "WORK_EXPENSE",
+                    "Gig platform service fee"
+                ),
+                (
+                    "WORK_EQUIPMENT",
+                    "WORK_EXPENSE",
+                    "Work equipment expense"
+                )
+            ]
+
+            for amount in work_expense_amounts:
+
+                expense_type, category, description = (
+                    self.random.choice(work_expense_types)
+                )
+
+                variable_transactions.append(
+                    self._create_template(
+                        transaction_type=expense_type,
+                        category=category,
                         credit_debit="DEBIT",
                         amount=amount,
                         description=description
@@ -663,6 +771,10 @@ class TransactionGenerator:
                 "UPI", "NEFT", "IMPS", "RTGS"
             ],
 
+            "GIG_INCOME": [
+                "UPI", "NEFT", "IMPS"
+            ],
+
             "RENT": ["UPI", "NEFT", "NACH"],
 
             "UTILITIES": ["UPI", "NACH", "CARD"],
@@ -720,6 +832,14 @@ class TransactionGenerator:
                 "Customer A",
                 "Customer B",
                 "Business Client C"
+            ],
+
+            "GIG_INCOME": [
+                "Freelance Client",
+                "Delivery Platform",
+                "Online Service Platform",
+                "Gig Work Client",
+                "Digital Marketplace"
             ],
 
             "RENT": [
@@ -810,6 +930,13 @@ class TransactionGenerator:
                 f"Business payment received from {counterparty}",
                 f"Customer payment from {counterparty}",
                 f"Business income credited by {counterparty}"
+            ],
+
+            "GIG_INCOME": [
+                f"Gig payment received from {counterparty}",
+                f"Freelance income credited by {counterparty}",
+                f"Service payment received from {counterparty}",
+                f"Platform earnings credited by {counterparty}"
             ],
 
             "RENT": [
