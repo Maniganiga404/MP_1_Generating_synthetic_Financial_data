@@ -479,24 +479,28 @@ class TransactionGenerator:
         # SHOPPING / DISCRETIONARY
         # -----------------------------------------------------
 
-        shopping_count = self.random.randint(2, 6)
+        if discretionary > 0:
 
-        shopping_amounts = self._split_amount(
-            discretionary,
-            shopping_count
-        )
+            shopping_count = self.random.randint(2, 6)
 
-        for amount in shopping_amounts:
-
-            variable_transactions.append(
-                self._create_template(
-                    transaction_type="SHOPPING",
-                    category="DISCRETIONARY",
-                    credit_debit="DEBIT",
-                    amount=amount,
-                    description="Discretionary purchase"
-                )
+            shopping_amounts = self._split_amount_exact(
+                discretionary,
+                shopping_count
             )
+
+            for amount in shopping_amounts:
+
+                if amount > 0:
+
+                    variable_transactions.append(
+                        self._create_template(
+                            transaction_type="SHOPPING",
+                            category="DISCRETIONARY",
+                            credit_debit="DEBIT",
+                            amount=amount,
+                            description="Discretionary purchase"
+                        )
+                    )
 
         # -----------------------------------------------------
         # BUSINESS EXPENSES (A3 - SELF-EMPLOYED)

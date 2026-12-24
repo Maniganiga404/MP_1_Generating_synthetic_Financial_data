@@ -1,0 +1,61 @@
+
+{
+    "version": "1.0",
+    "currency": "INR",
+
+    "application_settings": {
+        "min_applications_per_customer": 0,
+        "max_applications_per_customer": 3,
+        "approval_probability": 0.75
+    },
+
+    "repayment_settings": {
+        "observation_end_date": "2026-06-30",
+        "first_instalment_days_after_disbursement": 30,
+        "missed_payment_grace_days": 30
+    },
+    "payment_behavior": {
+        "on_time_probability": 0.80,
+        "delayed_probability": 0.12,
+        "partial_probability": 0.05,
+        "missed_probability": 0.03,
+        "max_delay_days": 15,
+        "partial_payment_min_ratio": 0.30,
+        "partial_payment_max_ratio": 0.80
+    },
+
+    "loan_types": {
+        "PERSONAL": {
+            "min_amount": 10000,
+            "max_amount": 300000,
+            "min_tenure_months": 6,
+            "max_tenure_months": 36,
+            "min_interest_rate": 10.0,
+            "max_interest_rate": 24.0
+        },
+        "HOME": {
+            "min_amount": 300000,
+            "max_amount": 3000000,
+            "min_tenure_months": 60,
+            "max_tenure_months": 240,
+            "min_interest_rate": 7.5,
+            "max_interest_rate": 11.0
+        },
+        "VEHICLE": {
+            "min_amount": 50000,
+            "max_amount": 1500000,
+            "min_tenure_months": 12,
+            "max_tenure_months": 84,
+            "min_interest_rate": 8.0,
+            "max_interest_rate": 15.0
+        },
+        "BUSINESS": {
+            "min_amount": 25000,
+            "max_amount": 1000000,
+            "min_tenure_months": 6,
+            "max_tenure_months": 60,
+            "min_interest_rate": 11.0,
+            "max_interest_rate": 22.0
+        }
+    }
+}
